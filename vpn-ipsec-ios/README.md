@@ -1,10 +1,14 @@
 # VPN IPsec en IOS
 ## 1- Creación de la topología y asignación de direccionamiento, junto con las rutas requeridas para asegurar la conectividad de toda la red.
 
-**Enrutamiento**
+<p align="center">
+  <img src="./topology.png" alt="Topología VPN IPsec" width="700">
+</p>
+
+**Enrutamiento**\
 Una VPN IPsec no reemplaza al enrutamiento sino que depende de él, para que dos routers puedan negociar un túnel IPsec, primero deben saber cómo llegar a la IP pública o WAN del extremo remoto (```10.10.30.0 ↔ 10.10.30.1```).
 
-**Activación de políticas**
+**Activación de políticas**\
 En una VPN basada en políticas, el router primero consulta su tabla de enrutamiento para decidir por qué interfaz sale el tráfico hacia la red destino (En ```MX-TOL-RTR01``` se llega a ```10.10.20.0/24 por gigabitEthernet0/0```).
 Solo después de confirmar que la ruta existe y apunta a esa interfaz, el crypto map intercepta los paquetes que coinciden con la ACL (``100``) para cifrarlos. Si no existe la ruta estática, el router descartará los paquetes antes de intentar levantar el túnel.
 
@@ -81,7 +85,7 @@ save config
 
 ## 2- Realización de pruebas de conectividad entre las VPCs usando como *gateway* a ```MX-TOL-RTR01``` y ```MX-TOL-RTR02```, respectivamente.
 
-**Establecimiento de** ***baseline***
+**Establecimiento de** ***baseline***\
 Antes de levantar el túnel VPN se confirma que las interfaces están enviando y recibiendo paquetes, que el *gateway* en las VPCs es correcto y que las rutas estáticas permiten el enrutamiento bidireccional sin pérdidas.
 
 Además, si después de aplicar la VPN el tráfico entre redes deja de responder, esta prueba garantiza que el problema no está en el direccionamiento ni en el enrutamiento, sino en la negociación IPsec (claves, ACLs, algoritmos o peers).
@@ -159,21 +163,21 @@ PC4>
   10.10.10.2 ←→ 10.10.20.4 
 - **PSK**: ThisIsThePassword285
 
-El túnel se separa en dos fases (IKE + IPsec).
-**Fase 1**
-La Fase 1 construye un canal seguro para autenticar a los routers y negociar claves sin exponerlas.
-**Fase 2**
+El túnel se separa en dos fases (IKE + IPsec).\
+**Fase 1**\
+La Fase 1 construye un canal seguro para autenticar a los routers y negociar claves sin exponerlas.\
+**Fase 2**\
 La Fase 2 utiliza el canal previo para acordar los parámetros de cifrado de los paquetes de datos.
 
-Se requiete simetría entre los extremos, por lo que ambos routers deben coincidir exactamente en algoritmos (```3DES, MD5, DH2```), clave PSK y dominios de cifrado invertidos (en ```MX-TOL-RTR01``` origen 10.10.10.2 → destino 10.10.20.2; en ```MX-TOL-RTR02``` origen 10.10.20.2 → destino 10.10.10.2).
+Se requiere simetría entre los extremos, por lo que ambos routers deben coincidir exactamente en algoritmos (```3DES, MD5, DH2```), clave PSK y dominios de cifrado invertidos (en ```MX-TOL-RTR01``` origen 10.10.10.2 → destino 10.10.20.2; en ```MX-TOL-RTR02``` origen 10.10.20.2 → destino 10.10.10.2).
 > [!IMPORTANT]
 > Si un solo parámetro difiere, la negociación fallará.
 
-**Tráfico interesante**
+**Tráfico interesante**\
 Al ser una VPN basada en políticas, no todo el tráfico entre redes se cifra. Solo los paquetes que coinciden con la ACL (```access-list 100```) activan el túnel.
 El tráfico entre otros equipos (por ejemplo, PC2 o PC3) sigue viajando en texto plano utilizando las rutas estáticas o dinámicas aprendidas.
 
-**Ubicación**
+**Ubicación**\
 El crypto map se aplica en la interfaz WAN porque es el punto de salida hacia el exterior donde el router evalúa los paquetes ya enrutados antes de enviarlos hacia el peer remoto.
 
 
@@ -265,11 +269,11 @@ PC1>
 ```
 
 ## 5- Revisión de estado de la VPN con los comandos:
-***show crypto isakmp sa***
+***show crypto isakmp sa***\
 
 Verificación  del estado de la Fase 1 (IKE / ISAKMP), es decir, el canal seguro de administración que autentica a ambos routers y negocia las claves iniciales.
 
-**Quick Mode Idle**
+**Quick Mode Idle**\
 ```QM_IDLE``` indica que la negociación de Fase 1 finalizó con éxito y el túnel de control está listo y en espera para negociar o mantener sesiones de Fase 2. (Si apareciera MM_NO_STATE o MM_WAIT_MSG2, habría un fallo de autenticación, PSK o parámetros IKE).
 
 ```bash
@@ -303,7 +307,7 @@ MX-TOL-RTR01#
 > Todos los contadores del tráfico interesante entre ```10.10.10.2``` ↔ ```10.10.20.4``` están en ```0``` porque aún no se ha enviado tráfico interesante entre ese par de direcciones.
 > *El dominio está configurado, pero en espera*.
 
-***show crypto session remote*** ```<peer-IP>```
+***show crypto session remote*** ```<peer-IP>```\
 
 Se muestra un resumen unificado de la sesión VPN completa (Fase 1 + Fase 2) hacia el peer ```10.10.30.1``` para validar el estado general.
 
